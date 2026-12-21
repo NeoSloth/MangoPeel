@@ -126,11 +126,38 @@ const Content: FC<{}> = ({ }) => {
   );
 };
 
+/// プラグインの初期化が終わってから設定画面を表示する。
+const PluginContent: FC<{ initialization: Promise<boolean> }> = ({ initialization }) => {
+  const [ready, setReady] = useState<boolean | undefined>(undefined);
+
+  useEffect(() => {
+    let mounted = true;
+    void initialization.then((initialized) => {
+      if (mounted) {
+        setReady(initialized);
+      }
+    });
+    return () => { mounted = false; };
+  }, [initialization]);
+
+  if (ready === true) {
+    return <Content />;
+  }
+
+  return (
+    <div role={ready === false ? "alert" : "status"}>
+      {LocalizationManager.getString(ready === false
+        ? localizeStrEnum.INITIALIZATION_FAILED
+        : localizeStrEnum.INITIALIZING)}
+    </div>
+  );
+};
+
 export default definePlugin(() => {
-  PluginManager.register();
+  const initialization = PluginManager.register();
   return {
     title: <div className={staticClasses.Title}>MangoPeel Neo</div>,
-    content: <Content />,
+    content: <PluginContent initialization={initialization} />,
     icon: <FaBorderStyle />,
     onDismount() {
       PluginManager.unregister();

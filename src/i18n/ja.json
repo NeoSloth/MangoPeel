@@ -1,4 +1,6 @@
 {
+    "INITIALIZING":"設定を読み込んでいます…",
+    "INITIALIZATION_FAILED":"MangoPeel Neoの設定を読み込めませんでした。",
     "MANGOINDEX_LABEL": "パフォーマンスオーバーレイレベル",
     "MANGOINDEX_LABEL_CLOSE": "オフ",
     "RESET_PARAM_DEFAULT": "設定をリセット",

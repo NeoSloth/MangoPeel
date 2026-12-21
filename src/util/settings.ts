@@ -33,8 +33,10 @@ export class RunningApps {
   }
 
   static unregister() {
-    if (this.intervalId != undefined)
+    if (this.intervalId != undefined) {
       clearInterval(this.intervalId);
+      this.intervalId = undefined;
+    }
 
     this.listeners.splice(0, this.listeners.length);
   }
@@ -47,11 +49,11 @@ export class RunningApps {
   }
 
   static active() {
-    return Router.MainRunningApp?.appid || DEFAULT_APP;
+    return Router?.MainRunningApp?.appid || DEFAULT_APP;
   }
 
   static active_appInfo() {
-    return Router.MainRunningApp as unknown as AppOverviewExt || null;
+    return Router?.MainRunningApp as unknown as AppOverviewExt || null;
   }
 }
 

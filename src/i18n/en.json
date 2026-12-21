@@ -1,4 +1,6 @@
 {
+    "INITIALIZING":"Loading settings…",
+    "INITIALIZATION_FAILED":"MangoPeel Neo could not load its settings.",
     "MANGOINDEX_LABEL":"Performance Overlay Level",
     "MANGOINDEX_LABEL_CLOSE":"OFF",
     "RESET_PARAM_DEFAULT":"Reset configurations",

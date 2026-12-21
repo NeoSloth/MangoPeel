@@ -1,31 +1,87 @@
-import { findModuleChild, sleep } from "@decky/ui";
+import * as DeckyUI from "@decky/ui";
 import { Backend } from "./backend";
 
-export class prefStore{
-    private static perfStore: any;
-    //private static disableCallBack: number;
-    public static async init(){
-        try{
-            var perfStoreClass;
-            var count = 0;
-            while(!this.perfStore){
-                perfStoreClass = findModuleChild((m: any) => {
-                    if (typeof m !== "object") return undefined;
-                    for (let prop in m) {
-                      if (m[prop]?.prototype?.SetFPSLimit) return m[prop];
-                    }
-                  });
-                this.perfStore = perfStoreClass?.Get();
-                await sleep(100);
-                count++;
-                if(count>=10){
-                    console.error("获取perfStore失败")
-                }
-            }
-        }catch(e){
-            console.error(e)
-        }
+/// Steamのパフォーマンスオーバーレイ設定を操作する。
+interface PerformanceStore {
+    /// Steamで選択されているオーバーレイのレベル。
+    msgSettingsGlobal?: { perf_overlay_level?: number };
+    /// Steam側のオーバーレイのレベルを設定する。
+    SetPerfOverlayLevel(level: number): void;
+}
 
+/// Steamの旧クライアントが公開するシングルトンの取得口。
+interface PerformanceStoreClass {
+    /// ストアのシングルトンを取得する。
+    Get(): unknown;
+    /// ストアの種類を識別するために使うメソッドを持つ。
+    prototype: Partial<PerformanceStore> & { SetFPSLimit?: unknown };
+}
+
+/// オーバーレイを操作できるストアの実体か判定する。
+function isPerformanceStore(value: unknown): value is PerformanceStore {
+    return typeof value === "object" && value !== null
+        && typeof (value as Partial<PerformanceStore>).SetPerfOverlayLevel === "function";
+}
+
+/// オーバーレイに使われるクラスか判定する。
+function isPerformanceStoreClass(value: unknown): value is PerformanceStoreClass {
+    if (typeof value !== "function") {
+        return false;
+    }
+    const candidate = value as unknown as PerformanceStoreClass;
+    return typeof candidate.Get === "function"
+        && (typeof candidate.prototype?.SetPerfOverlayLevel === "function"
+            || typeof candidate.prototype?.SetFPSLimit === "function");
+}
+
+/// 新しいDeckyではモジュール内の変数も検索できる。
+const findScopedVariable = (DeckyUI as typeof DeckyUI & {
+    /// ESモジュールの内部変数を検索する。
+    findVar?: (filter: (value: unknown) => boolean) => unknown;
+}).findVar;
+
+/// 現時点で利用できるインスタンスに絞ってSteamのストアを検索する。
+function findPerformanceStore(find: (filter: (value: unknown) => boolean) => unknown): PerformanceStore | undefined {
+    let store: PerformanceStore | undefined;
+    try {
+        find((value) => {
+            try {
+                const candidate = isPerformanceStoreClass(value) ? value.Get() : value;
+                if (isPerformanceStore(candidate)) {
+                    store = candidate;
+                    return true;
+                }
+            } catch {
+                // 初期化されていない候補があれば探索を続ける。
+            }
+            return false;
+        });
+    } catch (error) {
+        console.debug("[MangoPeel Neo] Steamのパフォーマンス設定の探索に失敗しました", error);
+    }
+    return store;
+}
+
+/// オーバーレイのレベル変更と監視を管理する。
+export class prefStore {
+    /// Steamから取得できたパフォーマンス設定。
+    private static perfStore: PerformanceStore | undefined;
+
+    /// 短時間だけSteamの設定を探索し、見つからなければバックエンドに切り替える。
+    public static async init() {
+        this.perfStore = undefined;
+        const maxAttempts = 10;
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            const scopedStore = findScopedVariable && findPerformanceStore(findScopedVariable);
+            this.perfStore = scopedStore ?? findPerformanceStore(DeckyUI.findModuleExport);
+            if (this.perfStore) {
+                return;
+            }
+            if (attempt < maxAttempts - 1) {
+                await DeckyUI.sleep(100);
+            }
+        }
+        console.warn("[MangoPeel Neo] バックエンドからオーバーレイのレベルを取得します");
     }
 
     public static getPerfStore(){
@@ -88,53 +144,21 @@ export class prefStore{
         return true;
     }
 
-    public static async trySetSteamIndex(index:number,tryCount:number){
-        var result=false;
-        var count = 0;       
-        while(!result&&count<tryCount){
-            count++;
-            if(!this.perfStore||!this.perfStore?.SetPerfOverlayLevel){
-                result=false;
-                sleep(100);
-                continue;
+    /// Steamが設定を受け付けるまでレベルの変更を再試行する。
+    public static async trySetSteamIndex(index: number, tryCount: number) {
+        if (!this.perfStore || !Number.isInteger(index) || index < 0 || index > 4) {
+            return false;
+        }
+        for (let attempt = 0; attempt < tryCount; attempt++) {
+            if (this.setSteamIndex(index)) {
+                return true;
             }
-            var target=0;
-            switch(index){
-                case(0):
-                    target = 0;
-                    break;
-                case(1):
-                    target = 4;
-                    break;
-                case(2):
-                    target = 1;
-                    break;
-                case(3):
-                    target = 2;
-                    break;
-                case(4):
-                    target = 3;
-                    break;
-                default:
-                    return false;
-            }
-            //this.disableCallBack++;
-            //setTimeout(()=>{
-            //    this.disableCallBack--;
-            //},1000)
-            try{
-                this.perfStore?.SetPerfOverlayLevel(target);
-                result=true;
-                break;
-            }catch{
-                result=false;
-                sleep(100);
-                continue;
+            if (attempt < tryCount - 1) {
+                await DeckyUI.sleep(100);
             }
         }
-        return result;
+        return false;
     }
-
 
     // 改为存储一个回调函数的列表
     private static overlayLevelListeners: ((newValue: number) => void)[] = [];

@@ -13,6 +13,9 @@ export const MangoIndex: FC = () => {
   const [disabledSlider, setDisableSlider] = useState<boolean>(prefStore.getSteamIndex()==-1);
   const [override, setOverWrite] = useState<boolean>(Settings.perAppOverWrite());
   const [overrideable,setOverWriteable] = useState<boolean>(RunningApps.active()!=DEFAULT_APP);
+  const appLabel = override && overrideable
+    ? RunningApps.active_appInfo()?.display_name
+    : LocalizationManager.getString(localizeStrEnum.DEFAULT);
   //刷新界面
   const updateEvent=(index:number)=>{
     setIndex(index);
@@ -80,14 +83,17 @@ export const MangoIndex: FC = () => {
                   style={{ paddingRight:"5px",display: override && overrideable ? "block" : "none" }}
                 />
                 <div style={{lineHeight:"20px",whiteSpace:"pre"}}>{LocalizationManager.getString(localizeStrEnum.USING) + (override && overrideable ?"『":"")}</div>
-                {/* @ts-ignore */}
-                <Marquee play={true} fadeLength={10} delay={1} style={{
-                  maxWidth:"100px",
-                  lineHeight:"20px",
-                  whiteSpace:"pre",
-                }}>
-                {(override && overrideable ? `${RunningApps.active_appInfo()?.display_name}` : `${LocalizationManager.getString(localizeStrEnum.DEFAULT)}`)}
-                </Marquee>
+                {Marquee ? (
+                  <Marquee play={true} fadeLength={10} delay={1} style={{
+                    maxWidth:"100px",
+                    lineHeight:"20px",
+                    whiteSpace:"pre",
+                  }} children={appLabel} />
+                ) : (
+                  <span style={{ maxWidth: "100px", lineHeight: "20px", whiteSpace: "pre", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {appLabel}
+                  </span>
+                )}
                 <div style={{lineHeight:"20px",whiteSpace:"pre",}}>{(override && overrideable ?"』":"")+LocalizationManager.getString(localizeStrEnum.MANGOLEVEL)}</div>
                 
               </div>

@@ -167,7 +167,12 @@ export const localizeMap = {
 //    credit: []
 //  },
 };
+/// 画面に表示する翻訳文の識別子。
 export enum localizeStrEnum {
+  /// 初期化中の案内。
+  INITIALIZING = "INITIALIZING",
+  /// 初期化に失敗したときの案内。
+  INITIALIZATION_FAILED = "INITIALIZATION_FAILED",
   MANGOINDEX_LABEL = "MANGOINDEX_LABEL",
   MANGOINDEX_LABEL_CLOSE = "MANGOINDEX_LABEL_CLOSE",
   RESET_ALL_PARAM_DEFAULT = "RESET_ALL_PARAM_DEFAULT",
@@ -372,4 +377,3 @@ export enum localizeStrEnum {
   GPU_VOLTAGE_LABEL = "GPU_VOLTAGE_LABEL",
   GPU_VOLTAGE_DESCRIPTION = "GPU_VOLTAGE_DESCRIPTION"
 }
-    

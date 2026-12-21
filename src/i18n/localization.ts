@@ -4,7 +4,7 @@ export class LocalizationManager {
   private static language: keyof typeof localizeMap = "en";
 
   public static async init() {
-    this.language = window.LocalizationManager.m_rgLocalesToUse[0] as keyof typeof localizeMap;
+    this.language = (window.LocalizationManager?.m_rgLocalesToUse?.[0] ?? "en") as keyof typeof localizeMap;
     console.debug(`this.language=${this.language}`);
   }
 
